@@ -1,0 +1,42 @@
+1. Dot product timing (40,000,000 elements):
+
+   - dot_double_c (compiler): 38.8 ms
+   - dot_double (my assembly): 39.1 ms
+   - dot_single_c (compiler):  43.3 ms
+   - dot_single (my assembly): 62.4 ms
+
+   Double-precision: my assembly and the compiler ran at basically the
+   same speed. 
+   Single-precision: the compiler's version was faster than mine. 
+   Dot product just streams through memory once per array, so timing can be noisy run to run - this comparison was less consistent
+   than the polynomial one below.
+
+2. Polynomial evaluation timing (20,000,000 elements):
+
+   - map_poly_double_c1 (naive x*x*x form): 31.2 ms
+   - map_poly_double_c2 (Horner's method):  21.7 ms
+   - map_poly_double (my assembly, Horner): 46.4 ms
+   - map_poly_single_c (Horner):            11.2 ms
+   - map_poly_single (my assembly):         20.5 ms
+
+   The naive version (c1) was slower than Horner's method (c2), as
+   predicted, since it does extra multiplications (computing x*x and
+   x*x*x separately instead of reusing one running product). My
+   assembly was slower than both compiler versions here. This is
+   because -O3 lets the compiler auto-vectorize the loop it packs
+   several doubles/floats into one SIMD instruction so it processes
+   multiple array elements at once, while my assembly does one element
+   per loop iteration. Single-precision was clearly faster than
+   double-precision for every version, since floats are half the size
+   of doubles, so more fit in each vector operation.
+
+3. sin timing (20,000,000 elements):
+
+   - sin_x87 (fsin instruction): 856.0 ms
+   - sin_stdlib (C library sin): 205.5 ms
+
+   The C library version is about 4x faster than the x87 fsin instruction.
+
+   fsin is an old, slow, microcoded instruction on modern CPUs. 
+   
+   The C library doesn't use it at all - it uses its own faster algorithm a polynomial approximation to compute sine instead.
